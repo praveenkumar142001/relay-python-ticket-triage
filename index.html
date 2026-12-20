@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay · Ticket Triage</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f4;color:#182b3b;font:16px/1.55 system-ui,sans-serif}
+header{background:#112637;color:#e8f6f1;padding:18px 5vw;display:flex;align-items:center;gap:12px}
+.logo{height:30px;width:30px;border-radius:8px;background:#a5e8d2;color:#112637;display:grid;place-items:center;font-weight:800}
+header strong{letter-spacing:.05em}header small{margin-left:auto;color:#b7d1d8}
+main{max-width:1060px;margin:0 auto;padding:56px 24px}.eyebrow{font-size:.78rem;font-weight:800;letter-spacing:.13em;color:#176656;text-transform:uppercase}
+h1{font-size:clamp(2.4rem,6vw,4.5rem);letter-spacing:-.055em;line-height:1.06;margin:12px 0}
+p{margin-top:0}.lead{color:#425868;max-width:590px}.grid{display:grid;gap:18px;grid-template-columns:1fr 1fr;margin-top:28px}
+section{background:white;border:1px solid #dbe4e8;border-radius:18px;padding:23px;min-width:0}
+h2{margin:0 0 12px;font-size:1.22rem}label{font-weight:650}
+select,button{font:inherit;border-radius:9px;padding:11px 13px}select{width:100%;border:1px solid #aec0c8;margin:7px 0 13px}
+button{background:#106c58;color:white;border:0;font-weight:750;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid #2868b5;outline-offset:3px}
+.status{margin:12px 0 0;color:#425868;font-size:.91rem}.result{white-space:pre-wrap;overflow-wrap:anywhere}
+ol{padding-left:22px}li{margin:6px 0}footer{color:#425868;margin-top:23px;font-size:.85rem}
+@media(max-width:640px){main{padding-top:32px}.grid{grid-template-columns:1fr}header small{font-size:.77rem}}
+</style>
+<header><span class="logo" aria-hidden="true">R</span><strong>RELAY</strong><small id="mode">Connecting…</small></header>
+<main>
+<div class="eyebrow">Support operations · synthetic workspace</div>
+<h1>Ticket triage</h1>
+<p class="lead">See how an agent turns one support ticket into a concise, source-backed handoff.</p>
+<div class="grid">
+<section><h2>Run a triage</h2>
+<form id="triage"><label for="ticket">Sample ticket</label><select id="ticket">
+<option value="T-101">T-101 · Export button fails</option><option value="T-102">T-102 · Typo in help text</option>
+</select><button id="run">Triage ticket</button></form>
+<p class="status" id="status" role="status">Choose a sample to run the workflow.</p>
+</section>
+<section aria-labelledby="summary"><h2 id="summary">Agent summary</h2><div class="result" id="result">No ticket analysed yet.</div>
+<ol id="steps" aria-label="Completed workflow steps"></ol></section></div>
+<footer>Python · Model Context Protocol over stdio · Authenticated REST · Read-only tickets</footer>
+</main>
+<script>
+const byId = (id) => document.getElementById(id);
+fetch("/api/mode").then(r => { if(!r.ok) throw Error(); return r.json(); })
+  .then(d => { byId("mode").textContent = d.mode; })
+  .catch(() => { byId("mode").textContent = "Mode unavailable"; });
+byId("triage").addEventListener("submit", async (evt) => {
+  evt.preventDefault();
+  const run = byId("run"), steps = byId("steps"), result = byId("result"), status = byId("status");
+  run.disabled = true; steps.replaceChildren(); result.textContent = "";
+  status.textContent = "Retrieving ticket and preparing summary…";
+  try {
+    const response = await fetch("/api/triage", {method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ticket_id:byId("ticket").value})});
+    const data = await response.json();
+    if(!response.ok) throw Error(data.error || "Triage failed.");
+    result.textContent = data.summary; status.textContent = "Triage completed.";
+    data.steps.forEach(text => {const li = document.createElement("li"); li.textContent = text; steps.append(li);});
+  } catch(err) {status.textContent = err.message || "Could not connect to Relay."; result.textContent = "No summary returned.";}
+  finally {run.disabled = false;}
+});
+</script>
+</html>
+
